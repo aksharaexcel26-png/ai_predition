@@ -1,0 +1,150 @@
+{
+  "model_name": "Ridge (alpha=0.1)",
+  "model_version": "v20261217.084908",
+  "r2_score": 0.9634,
+  "rmse": 3.55,
+  "mae": 2.87,
+  "classification_accuracy": 96.25,
+  "training_samples": 400,
+  "feature_importances": [
+    {
+      "feature": "midterm_score",
+      "label": "Midterm Exam Score",
+      "importance": 42.73
+    },
+    {
+      "feature": "attendance_rate",
+      "label": "Attendance Rate",
+      "importance": 28.53
+    },
+    {
+      "feature": "study_hours_per_week",
+      "label": "Weekly Study Hours",
+      "importance": 13.28
+    },
+    {
+      "feature": "previous_score",
+      "label": "Previous Score",
+      "importance": 8.1
+    },
+    {
+      "feature": "assignment_completion",
+      "label": "Assignment Completion",
+      "importance": 4.05
+    },
+    {
+      "feature": "parental_involvement",
+      "label": "Parental Involvement",
+      "importance": 2.14
+    },
+    {
+      "feature": "tutoring_support",
+      "label": "Tutoring Support",
+      "importance": 0.56
+    },
+    {
+      "feature": "internet_access",
+      "label": "Home Internet Access",
+      "importance": 0.34
+    },
+    {
+      "feature": "sleep_hours",
+      "label": "Daily Sleep Hours",
+      "importance": 0.19
+    },
+    {
+      "feature": "gender",
+      "label": "Gender",
+      "importance": 0.05
+    },
+    {
+      "feature": "grade_level",
+      "label": "Grade Level",
+      "importance": 0.03
+    },
+    {
+      "feature": "extracurricular_hours",
+      "label": "Extracurricular Hours",
+      "importance": 0.0
+    }
+  ],
+  "feature_baselines": {
+    "attendance_rate": 84.9,
+    "study_hours_per_week": 13.25,
+    "previous_score": 69.1,
+    "assignment_completion": 80.65,
+    "midterm_score": 70.30000000000001,
+    "sleep_hours": 7.2,
+    "extracurricular_hours": 4.2,
+    "tutoring_support": 0.0,
+    "internet_access": 1.0,
+    "grade_level": "Grade 10",
+    "gender": "Female",
+    "parental_involvement": "Medium"
+  },
+  "scaler_means": [
+    82.3453125,
+    13.106874999999999,
+    67.573125,
+    76.589375,
+    67.98468749999999,
+    7.1096875000000015,
+    4.2225,
+    0.375,
+    0.853125
+  ],
+  "scaler_stds": [
+    12.261875999509364,
+    6.705977947650514,
+    16.103812521709727,
+    16.86009377522483,
+    18.015810328079716,
+    1.1006531707780385,
+    2.5206881500891773,
+    0.4841229182759271,
+    0.3539812627456431
+  ],
+  "regressor_weights": [
+    72.31856884735048,
+    4.677226515491112,
+    3.973172480400038,
+    2.9188352125449724,
+    2.027626229406379,
+    7.078323376635532,
+    0.7245863957707643,
+    0.14916637563912263,
+    0.8911337330942585,
+    0.9267197263663318,
+    -0.1759238206522069,
+    0.2857674693533879,
+    -0.10984364879470868,
+    0.6791298872543493,
+    1.3356289551611669,
+    -2.0147588424597775,
+    -1.9046436404484859,
+    0.31096870756746925,
+    1.5936749328423345
+  ],
+  "classifier_weights": [
+    7.781764178339717,
+    1.5711314779098613,
+    1.356675259563105,
+    1.2210355982147278,
+    0.8272807089613933,
+    1.976270804983513,
+    0.5165720538124303,
+    0.4119510878613274,
+    0.05785555306657544,
+    -0.1651172785418498,
+    -0.03562664838453096,
+    -0.03650412681217438,
+    0.07213855696088427,
+    0.10807964508305595,
+    0.13855320926032924,
+    -0.24662507257920604,
+    -0.47931691021477196,
+    -0.1715703132611717,
+    0.6508950052401221
+  ],
+  "trained_at": "2026-12-17T08:49:08.429353+00:00"
+}

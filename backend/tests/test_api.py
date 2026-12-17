@@ -16,7 +16,7 @@ if str(BACKEND_DIR) not in sys.path:
 def client(tmp_path_factory):
     tmp_dir = tmp_path_factory.mktemp("student_perf_test")
     os.environ["STUDENT_PERF_DB_PATH"] = str(tmp_dir / "test_student_perf.db")
-    os.environ["STUDENT_PERF_MODEL_PATH"] = str(tmp_dir / "test_model.joblib")
+    os.environ["STUDENT_PERF_MODEL_PATH"] = str(tmp_dir / "test_model.json")
 
     from app.main import app
     from app.ml_service import clear_model_cache

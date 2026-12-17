@@ -1,10 +1,9 @@
 from __future__ import annotations
 
+import csv
 from datetime import datetime, timezone
-from pathlib import Path
 
 import numpy as np
-import pandas as pd
 
 from app.database import get_connection, get_writable_data_dir, init_db
 
@@ -26,7 +25,7 @@ GENDERS = ["Female", "Male", "Non-Binary"]
 PARENTAL_LEVELS = ["Low", "Medium", "High"]
 
 
-def generate_demo_dataframe(n_students: int = 400, seed: int = 42) -> pd.DataFrame:
+def generate_demo_rows(n_students: int = 400, seed: int = 42) -> list[dict[str, object]]:
     """Create a realistic synthetic dataset of student academic profiles and final scores."""
     rng = np.random.default_rng(seed)
 
@@ -45,7 +44,7 @@ def generate_demo_dataframe(n_students: int = 400, seed: int = 42) -> pd.DataFra
     parental_involvement = []
 
     for i, arch in enumerate(archetypes):
-        if arch == 0:  # At-risk profile
+        if arch == 0:
             attendance_rate[i] = rng.normal(66, 9)
             study_hours[i] = rng.normal(6.0, 3.0)
             previous_score[i] = rng.normal(48, 10)
@@ -55,8 +54,8 @@ def generate_demo_dataframe(n_students: int = 400, seed: int = 42) -> pd.DataFra
             extracurricular_hours[i] = rng.normal(4.5, 3.0)
             tutoring_support[i] = int(rng.random() < 0.20)
             internet_access[i] = int(rng.random() < 0.72)
-            parental_involvement.append(rng.choice(PARENTAL_LEVELS, p=[0.50, 0.35, 0.15]))
-        elif arch == 1:  # Average profile
+            parental_involvement.append(str(rng.choice(PARENTAL_LEVELS, p=[0.50, 0.35, 0.15])))
+        elif arch == 1:
             attendance_rate[i] = rng.normal(84, 7)
             study_hours[i] = rng.normal(13.0, 4.0)
             previous_score[i] = rng.normal(69, 9)
@@ -66,8 +65,8 @@ def generate_demo_dataframe(n_students: int = 400, seed: int = 42) -> pd.DataFra
             extracurricular_hours[i] = rng.normal(4.0, 2.5)
             tutoring_support[i] = int(rng.random() < 0.38)
             internet_access[i] = int(rng.random() < 0.90)
-            parental_involvement.append(rng.choice(PARENTAL_LEVELS, p=[0.20, 0.55, 0.25]))
-        else:  # High achiever profile
+            parental_involvement.append(str(rng.choice(PARENTAL_LEVELS, p=[0.20, 0.55, 0.25])))
+        else:
             attendance_rate[i] = rng.normal(94, 4)
             study_hours[i] = rng.normal(20.5, 4.5)
             previous_score[i] = rng.normal(86, 7)
@@ -77,7 +76,7 @@ def generate_demo_dataframe(n_students: int = 400, seed: int = 42) -> pd.DataFra
             extracurricular_hours[i] = rng.normal(5.0, 2.5)
             tutoring_support[i] = int(rng.random() < 0.48)
             internet_access[i] = int(rng.random() < 0.97)
-            parental_involvement.append(rng.choice(PARENTAL_LEVELS, p=[0.08, 0.37, 0.55]))
+            parental_involvement.append(str(rng.choice(PARENTAL_LEVELS, p=[0.08, 0.37, 0.55])))
 
     attendance_rate = np.clip(np.round(attendance_rate, 1), 40.0, 100.0)
     study_hours = np.clip(np.round(study_hours, 1), 1.0, 35.0)
@@ -87,14 +86,17 @@ def generate_demo_dataframe(n_students: int = 400, seed: int = 42) -> pd.DataFra
     sleep_hours = np.clip(np.round(sleep_hours, 1), 4.0, 10.0)
     extracurricular_hours = np.clip(np.round(extracurricular_hours, 1), 0.0, 15.0)
 
-    # Underlying realistic scoring function with diminishing returns & sleep sweet spot
     parental_bonus = np.array(
         [0.0 if p == "Low" else (1.8 if p == "Medium" else 3.6) for p in parental_involvement]
     )
     sleep_penalty = -1.6 * np.maximum(0.0, np.abs(sleep_hours - 7.6) - 0.9)
     study_effect = 4.2 * np.sqrt(study_hours)
     attendance_effect = 0.24 * attendance_rate - np.where(attendance_rate < 72, (72 - attendance_rate) * 0.25, 0.0)
-    extracurricular_effect = np.where(extracurricular_hours <= 6, 0.3 * extracurricular_hours, 1.8 - 0.4 * (extracurricular_hours - 6))
+    extracurricular_effect = np.where(
+        extracurricular_hours <= 6,
+        0.3 * extracurricular_hours,
+        1.8 - 0.4 * (extracurricular_hours - 6),
+    )
 
     raw_final = (
         0.38 * midterm_score
@@ -115,7 +117,7 @@ def generate_demo_dataframe(n_students: int = 400, seed: int = 42) -> pd.DataFra
     grade_levels = rng.choice(GRADE_LEVELS, size=n_students, p=[0.34, 0.33, 0.33])
     genders = rng.choice(GENDERS, size=n_students, p=[0.48, 0.48, 0.04])
 
-    rows = []
+    rows: list[dict[str, object]] = []
     for i in range(n_students):
         first = FIRST_NAMES[(i * 7 + int(rng.integers(0, len(FIRST_NAMES)))) % len(FIRST_NAMES)]
         last = LAST_NAMES[(i * 11 + int(rng.integers(0, len(LAST_NAMES)))) % len(LAST_NAMES)]
@@ -142,11 +144,15 @@ def generate_demo_dataframe(n_students: int = 400, seed: int = 42) -> pd.DataFra
             }
         )
 
-    df = pd.DataFrame(rows)
     out_dir = get_writable_data_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
-    df.to_csv(out_dir / "demo_students.csv", index=False)
-    return df
+    csv_path = out_dir / "demo_students.csv"
+    with csv_path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
+
+    return rows
 
 
 def seed_demo_students(reset: bool = False, n_students: int = 400) -> int:
@@ -161,7 +167,7 @@ def seed_demo_students(reset: bool = False, n_students: int = 400) -> int:
             conn.execute("DELETE FROM predictions")
             conn.execute("DELETE FROM students")
 
-        df = generate_demo_dataframe(n_students=n_students)
+        rows = generate_demo_rows(n_students=n_students)
         now = datetime.now(timezone.utc).isoformat()
         records = [
             (
@@ -184,7 +190,7 @@ def seed_demo_students(reset: bool = False, n_students: int = 400) -> int:
                 now,
                 now,
             )
-            for _, row in df.iterrows()
+            for row in rows
         ]
         conn.executemany(
             """

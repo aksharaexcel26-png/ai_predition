@@ -7,8 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-import joblib
-import pandas as pd
+import numpy as np
 
 from app.database import ARTIFACTS_DIR, get_connection, is_vercel_env
 
@@ -29,6 +28,12 @@ CATEGORICAL_FEATURES = [
     "gender",
     "parental_involvement",
 ]
+
+CATEGORICAL_CATEGORIES: dict[str, list[str]] = {
+    "grade_level": ["Grade 10", "Grade 11", "Grade 12"],
+    "gender": ["Female", "Male", "Non-Binary"],
+    "parental_involvement": ["Low", "Medium", "High"],
+}
 
 ALL_FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
 
@@ -61,14 +66,14 @@ EXPLAINABLE_NUMERIC_FEATURES = [
 
 
 def get_artifact_path(for_write: bool = False) -> Path:
-    """Resolve the ML model artifact path, using /tmp for writes on Vercel."""
+    """Resolve the ML model JSON artifact path, using /tmp for writes on Vercel."""
     override = os.environ.get("STUDENT_PERF_MODEL_PATH")
     if override:
         return Path(override)
 
-    bundled = ARTIFACTS_DIR / "student_model.joblib"
+    bundled = ARTIFACTS_DIR / "student_model.json"
     if is_vercel_env():
-        runtime_model = Path(tempfile.gettempdir()) / "edupredict_data" / "student_model.joblib"
+        runtime_model = Path(tempfile.gettempdir()) / "edupredict_data" / "student_model.json"
         if for_write:
             return runtime_model
         if runtime_model.is_file():
@@ -92,7 +97,7 @@ def clear_model_cache() -> None:
 
 
 def load_model_bundle() -> dict[str, Any]:
-    """Load the serialized ML model bundle from disk, training if missing."""
+    """Load the serialized JSON ML model bundle from disk, training if missing."""
     global _CACHED_BUNDLE, _CACHED_MTIME
     artifact_path = get_artifact_path()
     if not artifact_path.exists():
@@ -102,9 +107,54 @@ def load_model_bundle() -> dict[str, Any]:
 
     mtime = artifact_path.stat().st_mtime
     if _CACHED_BUNDLE is None or _CACHED_MTIME != mtime:
-        _CACHED_BUNDLE = joblib.load(artifact_path)
+        _CACHED_BUNDLE = json.loads(artifact_path.read_text(encoding="utf-8"))
         _CACHED_MTIME = mtime
     return _CACHED_BUNDLE
+
+
+def encode_feature_matrix(
+    rows: list[dict[str, Any]],
+    means: list[float],
+    stds: list[float],
+) -> np.ndarray:
+    """Transform student dicts into a standardized design matrix with intercept column."""
+    n = len(rows)
+    num_cols = len(NUMERIC_FEATURES)
+    cat_cols = sum(len(CATEGORICAL_CATEGORIES[f]) for f in CATEGORICAL_FEATURES)
+    X = np.zeros((n, 1 + num_cols + cat_cols), dtype=float)
+    X[:, 0] = 1.0  # bias/intercept
+
+    for i, row in enumerate(rows):
+        for j, feat in enumerate(NUMERIC_FEATURES):
+            val = float(row[feat])
+            scale = stds[j] if stds[j] > 1e-8 else 1.0
+            X[i, 1 + j] = (val - means[j]) / scale
+
+        offset = 1 + num_cols
+        for feat in CATEGORICAL_FEATURES:
+            val_str = str(row.get(feat, ""))
+            cats = CATEGORICAL_CATEGORIES[feat]
+            if val_str in cats:
+                X[i, offset + cats.index(val_str)] = 1.0
+            offset += len(cats)
+
+    return X
+
+
+def predict_batch_scores(bundle: dict[str, Any], rows: list[dict[str, Any]]) -> np.ndarray:
+    """Predict raw regression scores for a batch of student feature dicts."""
+    X = encode_feature_matrix(rows, bundle["scaler_means"], bundle["scaler_stds"])
+    weights = np.asarray(bundle["regressor_weights"], dtype=float)
+    return X @ weights
+
+
+def predict_batch_pass_probs(bundle: dict[str, Any], rows: list[dict[str, Any]]) -> np.ndarray:
+    """Predict pass probabilities (0..100%) for a batch of student feature dicts."""
+    X = encode_feature_matrix(rows, bundle["scaler_means"], bundle["scaler_stds"])
+    weights = np.asarray(bundle["classifier_weights"], dtype=float)
+    logits = np.clip(X @ weights, -30.0, 30.0)
+    probs = 1.0 / (1.0 + np.exp(-logits))
+    return probs * 100.0
 
 
 def classify_performance(predicted_score: float, pass_probability: float) -> tuple[str, str]:
@@ -129,7 +179,7 @@ def classify_performance(predicted_score: float, pass_probability: float) -> tup
 
 
 def _to_feature_row(student_data: dict[str, Any]) -> dict[str, Any]:
-    """Normalize incoming dict into the exact feature schema expected by the pipeline."""
+    """Normalize incoming dict into the exact feature schema expected by the model."""
     return {
         "attendance_rate": float(student_data["attendance_rate"]),
         "study_hours_per_week": float(student_data["study_hours_per_week"]),
@@ -152,7 +202,6 @@ def _compute_local_factors(
     base_pred: float,
 ) -> list[dict[str, Any]]:
     """Estimate each feature's score contribution relative to the training cohort median."""
-    regressor = bundle["regressor"]
     baselines: dict[str, Any] = bundle["feature_baselines"]
 
     counterfactual_rows = []
@@ -163,8 +212,7 @@ def _compute_local_factors(
         counterfactual_rows.append(cf)
         tested_features.append(feat)
 
-    cf_df = pd.DataFrame(counterfactual_rows, columns=ALL_FEATURES)
-    cf_preds = regressor.predict(cf_df)
+    cf_preds = predict_batch_scores(bundle, counterfactual_rows)
 
     factors = []
     for feat, cf_pred in zip(tested_features, cf_preds):
@@ -206,7 +254,6 @@ def _compute_recommendations(
     base_pred: float,
 ) -> list[dict[str, Any]]:
     """Simulate actionable habit changes with the ML model to suggest high-impact steps."""
-    regressor = bundle["regressor"]
     candidates: list[tuple[str, dict[str, Any], str]] = []
 
     if row["attendance_rate"] < 90.0:
@@ -271,8 +318,7 @@ def _compute_recommendations(
             }
         ]
 
-    cf_df = pd.DataFrame([c[1] for c in candidates], columns=ALL_FEATURES)
-    cf_preds = regressor.predict(cf_df)
+    cf_preds = predict_batch_scores(bundle, [c[1] for c in candidates])
 
     recs = []
     for (feat, _, title), new_pred in zip(candidates, cf_preds):
@@ -302,12 +348,11 @@ def predict_student_performance(student_data: dict[str, Any]) -> dict[str, Any]:
     """Run ML inference, risk categorization, local explanations, and recommendations."""
     bundle = load_model_bundle()
     row = _to_feature_row(student_data)
-    df = pd.DataFrame([row], columns=ALL_FEATURES)
 
-    raw_score = float(bundle["regressor"].predict(df)[0])
+    raw_score = float(predict_batch_scores(bundle, [row])[0])
     predicted_score = round(max(0.0, min(100.0, raw_score)), 1)
 
-    pass_prob_raw = float(bundle["classifier"].predict_proba(df)[0][1]) * 100.0
+    pass_prob_raw = float(predict_batch_pass_probs(bundle, [row])[0])
     pass_probability = round(max(0.0, min(100.0, pass_prob_raw)), 1)
 
     risk_level, performance_tier = classify_performance(predicted_score, pass_probability)

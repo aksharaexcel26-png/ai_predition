@@ -3,7 +3,7 @@
 Full-stack AI web application for predicting student academic performance, identifying at-risk learners early, and simulating study habit interventions.
 
 ## Tech Stack
-- **Backend:** Python, FastAPI, scikit-learn, pandas, numpy, joblib
+- **Backend:** Python, FastAPI, NumPy (Ridge & Logistic ML pipeline)
 - **Database:** SQLite (`backend/data/student_performance.db`)
 - **Frontend:** React JS, Vite, Recharts, Lucide Icons
 
@@ -23,7 +23,7 @@ Open **http://127.0.0.1:8000** in your browser.
 
 The repository is pre-configured for unified deployment on **Vercel** (static React CDN + Python FastAPI serverless function):
 
-- `vercel.json` — builds `frontend/dist`, bundles `backend/**` (including the pre-seeded SQLite DB & trained `.joblib` model), and routes `/api/*` to `api/index.py`.
+- `vercel.json` — builds `frontend/dist`, bundles `backend/**` (including the pre-seeded SQLite DB & trained JSON model), and routes `/api/*` to `api/index.py`.
 - `api/index.py` — Vercel ASGI entrypoint exporting the FastAPI `app`.
 - `requirements.txt` — production Python dependencies at the repository root.
 
@@ -35,7 +35,7 @@ vercel --prod
 ```
 
 ### Option B: Deploy via GitHub + Vercel Dashboard
-1. Push this repository to GitHub/GitLab/Bitbucket (keep `backend/data/student_performance.db` and `backend/ml/artifacts/student_model.joblib` committed so cold starts are instant).
+1. Push this repository to GitHub/GitLab/Bitbucket (keep `backend/data/student_performance.db` and `backend/ml/artifacts/student_model.json` committed so cold starts are instant).
 2. Import the project in the Vercel Dashboard with **Framework Preset: Other** (settings are picked up automatically from `vercel.json`).
 3. Click **Deploy**.
 
