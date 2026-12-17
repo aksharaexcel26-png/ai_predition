@@ -1,0 +1,86 @@
+{
+  "model_name": "Ridge",
+  "model_version": "v20261217.054250",
+  "r2_score": 0.9595,
+  "rmse": 3.73,
+  "mae": 2.87,
+  "classification_accuracy": 95.0,
+  "training_samples": 400,
+  "feature_importances": [
+    {
+      "feature": "midterm_score",
+      "label": "Midterm Exam Score",
+      "importance": 47.69
+    },
+    {
+      "feature": "attendance_rate",
+      "label": "Attendance Rate",
+      "importance": 26.88
+    },
+    {
+      "feature": "previous_score",
+      "label": "Previous Score",
+      "importance": 9.36
+    },
+    {
+      "feature": "study_hours_per_week",
+      "label": "Weekly Study Hours",
+      "importance": 9.35
+    },
+    {
+      "feature": "assignment_completion",
+      "label": "Assignment Completion",
+      "importance": 3.15
+    },
+    {
+      "feature": "parental_involvement",
+      "label": "Parental Involvement",
+      "importance": 1.47
+    },
+    {
+      "feature": "internet_access",
+      "label": "Home Internet Access",
+      "importance": 1.16
+    },
+    {
+      "feature": "tutoring_support",
+      "label": "Tutoring Support",
+      "importance": 0.47
+    },
+    {
+      "feature": "sleep_hours",
+      "label": "Daily Sleep Hours",
+      "importance": 0.3
+    },
+    {
+      "feature": "gender",
+      "label": "Gender",
+      "importance": 0.12
+    },
+    {
+      "feature": "extracurricular_hours",
+      "label": "Extracurricular Hours",
+      "importance": 0.04
+    },
+    {
+      "feature": "grade_level",
+      "label": "Grade Level",
+      "importance": 0.0
+    }
+  ],
+  "feature_baselines": {
+    "attendance_rate": 84.9,
+    "study_hours_per_week": 13.25,
+    "previous_score": 69.1,
+    "assignment_completion": 80.65,
+    "midterm_score": 70.30000000000001,
+    "sleep_hours": 7.2,
+    "extracurricular_hours": 4.2,
+    "tutoring_support": 0.0,
+    "internet_access": 1.0,
+    "grade_level": "Grade 10",
+    "gender": "Female",
+    "parental_involvement": "Medium"
+  },
+  "trained_at": "2026-12-17T05:42:50.921178+00:00"
+}

@@ -1,0 +1,16 @@
+# Dependencies & build artifacts
+frontend/node_modules/
+frontend/dist/
+.vercel/
+.venv/
+venv/
+
+# Python caches & tests
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# OS / Editor
+.DS_Store
+Thumbs.db
